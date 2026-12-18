@@ -1,0 +1,90 @@
+{
+  "name": "dlss-playground",
+  "productName": "DLSS Playground",
+  "version": "1.0.0",
+  "description": "Run videos and images through DLSS-style AI upscaling, frame generation and neural rendering, once or many times over.",
+  "main": "src/main.js",
+  "author": "Noxel43",
+  "license": "MIT",
+  "homepage": "https://github.com/Noxel43/DLSS-Playground",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Noxel43/DLSS-Playground.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "cli": "node src/cli.js",
+    "fetch-engines": "node scripts/fetch-engines.js",
+    "test": "node scripts/smoke-test.js",
+    "dist": "npm run fetch-engines && electron-builder",
+    "dist:win": "npm run fetch-engines && electron-builder --win",
+    "dist:linux": "npm run fetch-engines && electron-builder --linux"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "adm-zip": "^0.5.16",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.noxel43.dlssplayground",
+    "productName": "DLSS Playground",
+    "artifactName": "DLSS-Playground-Setup-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "extraResources": [
+      {
+        "from": "engines",
+        "to": "engines",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DLSS Playground"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Video",
+      "icon": "build/icon.png"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Noxel43",
+        "repo": "DLSS-Playground"
+      }
+    ]
+  }
+}
