@@ -51,6 +51,10 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
       }
     ],
     "win": {
@@ -83,7 +87,8 @@
       {
         "provider": "github",
         "owner": "Noxel43",
-        "repo": "DLSS-Playground"
+        "repo": "DLSS-Playground",
+        "releaseType": "release"
       }
     ]
   }
