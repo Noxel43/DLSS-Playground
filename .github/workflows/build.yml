@@ -57,6 +57,20 @@ jobs:
           else
             npx electron-builder ${{ matrix.target }} --publish never
           fi
+      - name: Verify packaged app
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then R=dist/win-unpacked/resources; X=.exe; else R=dist/linux-unpacked/resources; X=; fi
+          set -x
+          test -f "$R/engines/realesrgan/realesrgan-ncnn-vulkan$X"
+          test -f "$R/engines/realesrgan/models/realesrgan-x4plus.bin"
+          test -f "$R/engines/rife/rife-ncnn-vulkan$X"
+          test -d "$R/engines/rife/rife-v4.6"
+          FF="$R/app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg$X"
+          test -f "$FF"
+          "$FF" -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine -t 1 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest pkg-test.mp4
+          DLSS_PLAYGROUND_FFMPEG="$FF" node src/cli.js pkg-test.mp4 --engine classic --profile dlss5 --fg 2 --passes 2 --export all --sbs --out pkg-out
+          ls -R pkg-out
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
