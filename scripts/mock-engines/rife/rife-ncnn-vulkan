@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// Test double for rife-ncnn-vulkan: reproduces its -n frame/timestep mapping, copies the nearest frame.
+const fs = require('fs'), path = require('path');
+const a = process.argv.slice(2), get = (k) => a[a.indexOf(k) + 1];
+const inDir = get('-i'), outDir = get('-o');
+const files = fs.readdirSync(inDir).filter((x) => x.endsWith('.png')).sort();
+const count = files.length, n = +get('-n') || count * 2;
+fs.mkdirSync(outDir, { recursive: true });
+for (let i = 0; i < n; i++) {
+  let fx = (i * count) / n, sx = Math.floor(fx); fx -= sx;
+  if (sx >= count - 1) { sx = count - 2; fx = 1; }
+  const pick = fx < 0.5 ? sx : sx + 1;
+  fs.copyFileSync(path.join(inDir, files[pick]), path.join(outDir, String(i + 1).padStart(8, '0') + '.png'));
+}

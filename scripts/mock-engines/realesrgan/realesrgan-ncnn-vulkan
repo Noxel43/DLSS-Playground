@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// Test double for realesrgan-ncnn-vulkan: same CLI, plain FFmpeg lanczos scaling, no GPU needed.
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const a = process.argv.slice(2), get = (k) => a[a.indexOf(k) + 1];
+const inDir = get('-i'), outDir = get('-o'), s = +get('-s') || 4;
+const ff = require(path.join(__dirname, '..', '..', '..', 'node_modules', 'ffmpeg-static'));
+fs.mkdirSync(outDir, { recursive: true });
+for (const f of fs.readdirSync(inDir).filter((x) => x.endsWith('.png')).sort()) {
+  execFileSync(ff, ['-loglevel', 'error', '-y', '-i', path.join(inDir, f), '-vf', `scale=iw*${s}:ih*${s}:flags=lanczos`, path.join(outDir, f)]);
+}
