@@ -154,8 +154,11 @@ async function probe(file) {
   // e.g. "Video: h264 (High), yuv420p(tv, bt709), 1920x1080 [SAR 1:1 DAR 16:9], 30 fps, ..."
   const dims = vLine.match(/,\s*(\d{2,6})x(\d{2,6})[\s,]/);
   if (!dims) throw new Error('Could not read the resolution of this file.');
-  const width = parseInt(dims[1], 10);
-  const height = parseInt(dims[2], 10);
+  let width = parseInt(dims[1], 10);
+  let height = parseInt(dims[2], 10);
+  // Phone videos carry a rotation (display matrix); ffmpeg auto-rotates frames on decode.
+  const rot = stderr.match(/rotation of (-?[\d.]+) degrees/) || stderr.match(/rotate\s*:\s*(-?\d+)/);
+  if (rot && Math.abs(Math.round(parseFloat(rot[1]) / 90)) % 2 === 1) [width, height] = [height, width];
   const fpsMatch = vLine.match(/([\d.]+(?:k)?)\s*fps/) || vLine.match(/([\d.]+)\s*tbr/);
   const durMatch = stderr.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
   const duration = durMatch ? +durMatch[1] * 3600 + +durMatch[2] * 60 + parseFloat(durMatch[3]) : 0;
