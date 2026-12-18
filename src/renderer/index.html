@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: blob:; connect-src 'none'; object-src 'none'" />
+  <title>DLSS Playground</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <h1>DLSS Playground</h1>
+        <p class="sub">Upscale, frame-generate and neural-render, once or a hundred times.</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="pill" id="engineStatus" title="Click to test the AI engine on your GPU">
+        <span class="dot"></span><span class="txt">Checking engine…</span>
+      </button>
+      <span class="version" id="version"></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============== SETTINGS ============== -->
+    <aside class="settings" id="settings">
+      <section class="card">
+        <div class="card-h"><span class="step">1</span><h2>Source</h2></div>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a video or image">
+          <div class="drop-empty" id="dropEmpty">
+            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 3l4.5 4.5-1.4 1.4L13 6.8V15h-2V6.8L8.9 8.9 7.5 7.5 12 3zM5 17h14v2H5z"/></svg>
+            <strong>Drop a video or image</strong>
+            <span>or click to browse · MP4, MKV, MOV, WEBM, GIF, PNG, JPG…</span>
+          </div>
+          <div class="drop-full hidden" id="dropFull">
+            <div class="src-name" id="srcName"></div>
+            <div class="chips" id="srcMeta"></div>
+            <span class="link small">Change file</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="step">2</span><h2>DLSS version</h2></div>
+        <div class="versions" id="versions"></div>
+        <p class="hint" id="versionDetails"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="step">3</span><h2>Super Resolution</h2></div>
+        <label class="lbl">Quality mode</label>
+        <div class="seg" id="quality"></div>
+        <label class="lbl" for="output">Output resolution</label>
+        <select id="output"></select>
+        <div class="res-flow" id="resFlow"></div>
+      </section>
+
+      <section class="card" id="fgCard">
+        <div class="card-h"><span class="step">4</span><h2>Frame Generation</h2><span class="tag" id="fgTag">video only</span></div>
+        <div class="seg" id="frameGen"></div>
+        <div class="radio-row" id="fgModeRow">
+          <label class="radio"><input type="radio" name="fgMode" value="boost" checked />
+            <span><b>Boost</b><small>Pass 1 multiplies the frame rate; later passes drop and re-generate frames.</small></span></label>
+          <label class="radio"><input type="radio" name="fgMode" value="roundtrip" />
+            <span><b>Round-trip</b><small>Every pass drops frames and re-generates them. Frame rate stays the same.</small></span></label>
+        </div>
+        <div class="res-flow" id="fpsFlow"></div>
+      </section>
+
+      <section class="card neural hidden" id="neuralCard">
+        <div class="card-h"><span class="step">✦</span><h2>Neural Rendering</h2><span class="tag violet">DLSS 5</span></div>
+        <label class="lbl">Strength <span class="val" id="neuralVal">60</span></label>
+        <input type="range" id="neural" min="0" max="100" value="60" />
+        <p class="hint">Reworks lighting, tone and material detail as a final pass. 0 turns it off.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><span class="step">5</span><h2>Passes &amp; export</h2></div>
+        <label class="lbl">How many times to run it</label>
+        <div class="passes">
+          <input type="range" id="passesRange" min="1" max="100" value="1" />
+          <input type="number" id="passes" min="1" max="500" value="1" />
+        </div>
+        <div class="quick" id="passQuick"></div>
+        <label class="lbl">Which passes to export</label>
+        <div class="seg" id="exportMode">
+          <button data-v="final" class="on">Final only</button>
+          <button data-v="all">Every pass</button>
+          <button data-v="custom">Pick passes</button>
+        </div>
+        <div class="pick hidden" id="pickWrap">
+          <input type="text" id="pickText" placeholder="e.g. 1, 3, 5-10" spellcheck="false" />
+          <div class="pick-grid" id="pickGrid"></div>
+          <div class="quick" id="pickQuick">
+            <button data-p="ends">First + last</button>
+            <button data-p="odd">Odd</button>
+            <button data-p="every5">Every 5th</button>
+            <button data-p="pow2">1, 2, 4, 8…</button>
+            <button data-p="none">Clear</button>
+          </div>
+        </div>
+        <p class="hint" id="exportSummary"></p>
+        <label class="toggle"><input type="checkbox" id="sideBySide" /><span></span>Also export a side-by-side (source | result)</label>
+      </section>
+
+      <details class="card adv" id="advanced">
+        <summary><span class="step">⚙</span><h2>Advanced</h2></summary>
+        <label class="lbl">Engine</label>
+        <div class="seg" id="engine">
+          <button data-v="ai" class="on">AI (GPU)</button>
+          <button data-v="classic">Classic (any PC)</button>
+        </div>
+        <p class="hint" id="engineHint"></p>
+        <label class="toggle"><input type="checkbox" id="tta" /><span></span>Max quality (TTA): about 8x slower upscaling</label>
+        <div class="grid2">
+          <div>
+            <label class="lbl" for="gpu">GPU</label>
+            <select id="gpu"><option value="auto">Auto</option></select>
+          </div>
+          <div>
+            <label class="lbl" for="encoder">Encoder</label>
+            <select id="encoder">
+              <option value="h264">H.264 (x264)</option>
+              <option value="h265">H.265 (x265)</option>
+              <option value="h264_nvenc">H.264 NVENC (RTX)</option>
+              <option value="hevc_nvenc">HEVC NVENC (RTX)</option>
+            </select>
+          </div>
+        </div>
+        <label class="lbl">Encode quality (CRF) <span class="val" id="crfVal">16</span></label>
+        <input type="range" id="crf" min="8" max="30" value="16" />
+        <div class="grid2">
+          <div>
+            <label class="lbl" for="trimStart">Start at (s)</label>
+            <input type="number" id="trimStart" min="0" step="0.1" value="0" />
+          </div>
+          <div>
+            <label class="lbl" for="trimDuration">Length (s, 0 = all)</label>
+            <input type="number" id="trimDuration" min="0" step="0.1" value="0" />
+          </div>
+        </div>
+        <label class="lbl">Output folder</label>
+        <div class="folder">
+          <span id="outDir" class="path"></span>
+          <button id="outDirBtn" class="btn ghost sm">Change</button>
+        </div>
+      </details>
+    </aside>
+
+    <!-- ============== STAGE ============== -->
+    <section class="stage">
+      <div class="viewer card" id="viewer">
+        <div class="viewer-top">
+          <div class="vlabels">
+            <span class="vtag left">Source</span>
+            <span class="vtag right" id="resultLabel">Result</span>
+          </div>
+          <div class="seg small" id="viewMode">
+            <button data-v="wipe" class="on">Wipe</button>
+            <button data-v="split">Side by side</button>
+            <button data-v="result">Result</button>
+            <button data-v="source">Source</button>
+          </div>
+        </div>
+        <div class="screen" id="screen">
+          <div class="placeholder" id="placeholder">
+            <div class="ph-grid"></div>
+            <p>Load a clip, pick a DLSS version and press <b>Run</b>.<br />Results show up here so you can compare them with the source.</p>
+          </div>
+          <div class="pane pane-result" id="paneResult"></div>
+          <div class="pane pane-source" id="paneSource"></div>
+          <div class="wipe-handle hidden" id="wipeHandle"><span></span></div>
+        </div>
+        <div class="transport hidden" id="transport">
+          <button class="btn icon" id="playBtn" title="Play / pause (Space)">▶</button>
+          <input type="range" id="scrub" min="0" max="1000" value="0" />
+          <span class="time" id="timeLbl">0:00 / 0:00</span>
+          <button class="btn icon" id="muteBtn" title="Mute">🔊</button>
+          <button class="btn icon" id="zoomBtn" title="Zoom 1:1 pixels">⤢</button>
+        </div>
+      </div>
+
+      <div class="lower">
+        <div class="card run-card">
+          <div class="run-row">
+            <button class="btn primary big" id="runBtn" disabled>Run</button>
+            <button class="btn danger big hidden" id="cancelBtn">Cancel</button>
+            <div class="run-info" id="runInfo">Load a file to get started.</div>
+          </div>
+          <div class="progress hidden" id="progress">
+            <div class="bar"><div class="fill" id="barFill"></div></div>
+            <div class="prog-row">
+              <span id="progStep">Starting…</span>
+              <span id="progTime"></span>
+            </div>
+            <div class="pass-dots" id="passDots"></div>
+          </div>
+        </div>
+
+        <div class="card results-card">
+          <div class="card-h">
+            <h2>Exports</h2>
+            <button class="btn ghost sm hidden" id="openRunDir">Open folder</button>
+          </div>
+          <div class="results" id="results"><p class="empty">Nothing exported yet.</p></div>
+        </div>
+
+        <details class="card log-card">
+          <summary><h2>Log</h2><button class="btn ghost sm" id="copyLog">Copy</button></summary>
+          <pre id="log"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Not affiliated with NVIDIA. DLSS is an NVIDIA trademark. These presets copy each DLSS generation's features with open-source AI models
+    (<a href="#" data-link="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, <a href="#" data-link="https://github.com/nihui/rife-ncnn-vulkan">RIFE</a>) and
+    <a href="#" data-link="https://ffmpeg.org">FFmpeg</a>.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -2,9 +2,13 @@
 // Test double for realesrgan-ncnn-vulkan: same CLI, plain FFmpeg lanczos scaling, no GPU needed.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const a = process.argv.slice(2), get = (k) => a[a.indexOf(k) + 1];
-const inDir = get('-i'), outDir = get('-o'), s = +get('-s') || 4;
+const inp = get('-i'), out = get('-o'), s = +get('-s') || 4;
 const ff = require(path.join(__dirname, '..', '..', '..', 'node_modules', 'ffmpeg-static'));
-fs.mkdirSync(outDir, { recursive: true });
-for (const f of fs.readdirSync(inDir).filter((x) => x.endsWith('.png')).sort()) {
-  execFileSync(ff, ['-loglevel', 'error', '-y', '-i', path.join(inDir, f), '-vf', `scale=iw*${s}:ih*${s}:flags=lanczos`, path.join(outDir, f)]);
+const scale = (src, dst) => execFileSync(ff, ['-loglevel', 'error', '-y', '-i', src, '-vf', `scale=iw*${s}:ih*${s}:flags=lanczos`, dst]);
+process.stderr.write('[0 Mock Vulkan GPU]  queueC=0[1]  queueG=0[1]  queueT=0[1]\n');
+if (fs.statSync(inp).isFile()) {
+  scale(inp, out);
+} else {
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of fs.readdirSync(inp).filter((x) => x.endsWith('.png')).sort()) scale(path.join(inp, f), path.join(out, f));
 }
